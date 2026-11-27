@@ -1,0 +1,19 @@
+# Build output
+/target/
+ 
+# Rendered output (PPM exports etc.)
+/out/
+ 
+# Claude Code local settings
+.claude/settings.local.json
+ 
+# RustRover
+.idea/
+ 
+# macOS
+.DS_Store
+
+
+# Added by cargo
+
+/target
