@@ -77,7 +77,15 @@ Ask these briefly, without the student looking anything up. Record the outcome i
 
 > Claude fills this in after the diagnosis and whenever something stands out, with a date.
 
-- _(empty)_
+- **2026-11-30 (diagnosis, week 1 session 1)**: confirms the starting assessment.
+  Value/reference terms are known, but not applied automatically (first said a passed
+  `List<T>` change is invisible to the caller). Loop logic is fine; traces are sloppy in
+  the head → have traces written down as tables. Test selection lacks triangulation and
+  forgets edge cases just discussed → always ask "which fake passes your tests?" and
+  "which edge cases came up in the design?". Big-O intuition is there conceptually; ask
+  for concrete numbers. Self-corrects quickly after one guiding question, so hint level 1
+  is usually enough.
+- Predictions to check: release vs debug ≈ "10× faster" (week 1 session 5).
 
 ## Agreements
 

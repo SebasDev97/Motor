@@ -14,12 +14,26 @@
 
 > Fill in during session 1, using the questions from `profile.md` §Diagnosis.
 
-- Memory model:
-- Value vs reference:
-- Loop in words and trace:
-- Choosing test cases:
-- Performance intuition:
-- **Conclusion** (also update `profile.md` §Revised assessment):
+- Memory model: GC frees memory: correct. First said the caller does **not** see an item
+  added to a passed `List<T>`; corrected themselves after the struct/class question.
+  Didn't know *when* GC frees memory (non-deterministic, after the last reference).
+- Value vs reference: struct = value type, class = reference type, `List<T>` is a class.
+  Correct and quick.
+- Loop in words and trace: correct algorithm (start from the first element). Trace slip
+  in step 3 (said largest = 2, meant 7). Empty list: saw it crashes. First fallback was
+  "return 0"; with one guiding question saw that 0 lies (indistinguishable from `[0]`,
+  wrong for all-negative lists). Introduced `Option` as a preview.
+- Choosing test cases: first answer was a vague property, not concrete cases. Then chose
+  single element and duplicates (good), but all cases had the max at the end. Found
+  `[2, 1]` immediately when asked about a "return last element" fake. Missed negatives
+  and the empty list (which had just been discussed).
+- Performance intuition: "scales linearly", correct conceptually; gave no concrete step
+  counts unprompted.
+- **Conclusion**: matches the profile. Knows concepts by name but doesn't apply them
+  automatically (e.g. reference semantics). Needs pushing on: precise traces (write them
+  down), turning edge cases from the design discussion into tests, triangulation, and
+  concrete numbers instead of "linear". Strong: responds well to one guiding question
+  and self-corrects quickly.
 
 ---
 
