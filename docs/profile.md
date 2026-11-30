@@ -101,3 +101,6 @@ Ask these briefly, without the student looking anything up. Record the outcome i
 - Performance: heavy focus from week 2 on; benchmarks for every part and a weekly
   optimization assignment. Order: correct → measure → faster.
 - Reading: free sources first. Books later, when the student is ready.
+- AI autocomplete check (2026-11-30): instead of asking, Claude reads
+  `.vscode/settings.json` at session start and verifies `chat.disableAIFeatures: true`
+  and `editor.inlineSuggest.enabled: false`. Ask only if those settings change.

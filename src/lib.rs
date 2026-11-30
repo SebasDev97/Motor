@@ -1,4 +1,8 @@
 pub fn clamp(value: f32, min: f32, max: f32) -> f32 {
+    if min > max {
+        panic!("Min value cannot be greater than max value")
+    }
+
     if value < min {
         return min;
     } else if value > max {
@@ -32,5 +36,11 @@ mod tests {
     fn clamp_value_above_maximum_becomes_maximum() {
         let result = clamp(5.0, 2.0, 4.0);
         assert_eq!(result, 4.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Min value cannot be greater than max value")]
+    fn clamp_min_greater_than_max_should_panic() {
+        let _result = clamp(2.0, 5.0, 3.0);
     }
 }
