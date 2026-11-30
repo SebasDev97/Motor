@@ -1,6 +1,11 @@
+use std::cmp::Ordering;
+
 pub fn clamp(value: f32, min: f32, max: f32) -> f32 {
-    if min > max {
-        panic!("Min value cannot be greater than max value")
+    if !matches!(
+        min.partial_cmp(&max),
+        Some(Ordering::Less | Ordering::Equal)
+    ) {
+        panic!("Min must be less or equal to max")
     }
 
     if value < min {
@@ -39,8 +44,20 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "Min value cannot be greater than max value")]
+    #[should_panic(expected = "Min must be less")]
     fn clamp_min_greater_than_max_should_panic() {
         let _result = clamp(2.0, 5.0, 3.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Min must be less")]
+    fn clamp_min_is_nan_should_panic() {
+        let _result = clamp(2.0, f32::NAN, 3.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "Min must be less")]
+    fn clamp_max_is_nan_should_panic() {
+        let _result = clamp(2.0, 5.0, f32::NAN);
     }
 }
