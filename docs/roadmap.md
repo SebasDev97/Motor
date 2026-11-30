@@ -1,199 +1,231 @@
 # Roadmap: 2D game engine in Rust
 
-> 12 weken op hoofdlijnen. Elke week bestaat uit **5 sessies van ± 2 uur**, inclusief
-> lezen. Uitloop is toegestaan (zie `methode.md` §9). Alleen de eerstvolgende weken worden
-> per sessie uitgewerkt in `docs/week-NN-*/plan.md`, de rest staat hier op hoofdlijnen en
-> wordt bijgesteld op basis van de voortgang.
+> 12 weeks at a glance. Each week has **5 sessions of ± 2 hours**, reading included.
+> With the performance focus some weeks take 6 (see `method.md` §9). Only the next weeks are
+> detailed per session in `docs/week-NN-*/plan.md`. The rest is outlined here and adjusted
+> based on progress.
 
 ---
 
-## Architectuurprincipes (gelden het hele traject)
+## Architecture principles (for the whole course)
 
-1. **Eén library crate** voor de engine. Demo's leven in `examples/` en draaien met
-   `cargo run --example naam`. In week 12 wordt het een Cargo workspace met een aparte
-   crate voor de game.
-2. **Functional core, imperative shell.** Logica (wiskunde, tekenen in een buffer,
-   collision, timing) is pure, testbare code. Het window, het bestandssysteem en de
-   klok zitten in een dunne laag eromheen. Zo blijft bijna alles test-driven te bouwen.
-   Een framebuffer is gewoon geheugen, dus je kunt pixels testen.
-3. **Zelf bouwen boven crates.** Externe crates zijn alleen `minifb` (window, pixel buffer
-   en input) en later `criterion` (benchmarks) als dev-dependency. Al het andere bouwt de
-   student zelf: wiskunde, rendering, image-parsing, fonts, entities en collision.
-4. **Software rendering.** Alles wordt getekend in een eigen `Vec` met pixels, die
-   `minifb` alleen laat zien. Een GPU-backend (`wgpu`) is een mogelijke uitbreiding na
-   week 12.
-5. **2D.** 3D is een mogelijke vervolgfase, ver na week 12.
+1. **One library crate** for the engine. Demos live in `examples/` and run with
+   `cargo run --example name`. Benchmarks live in `benches/`. In week 12 it becomes a
+   Cargo workspace with a separate crate for the game.
+2. **Functional core, imperative shell.** Logic (math, drawing into a buffer, collision,
+   timing) is pure, testable code. The window, file system and clock are a thin layer
+   around it. That keeps almost everything test-driven, and also benchmarkable without a
+   window. A framebuffer is just memory, so you can test pixels.
+3. **Build it yourself rather than use crates.** The only external crates are `minifb`
+   (window, pixel buffer and input) and, from week 2, `criterion` (benchmarks) as a
+   dev-dependency. The student builds everything else: math, rendering, image parsing,
+   fonts, entities and collision.
+4. **Software rendering.** Everything is drawn into the student's own `Vec` of pixels;
+   `minifb` only shows it. A GPU backend (`wgpu`) is a possible extension after week 12.
+5. **2D.** 3D is a possible later phase, well after week 12.
+6. **Performance from the start.** Correct → measure → faster (`CLAUDE.md` Rule 3). From
+   week 2, every part gets benchmarks, and the benchmarks stay as a regression safety net.
+   The target: the engine stays comfortably within the 16.6 ms frame budget at 640×360.
 
 ---
 
-## Overzicht
+## Overview
 
-| Week | Engine-onderdeel | Rust-concepten | Algoritme/DS-focus |
+| Week | Engine part | Rust concepts | Algorithm / DS focus |
 |---|---|---|---|
-| 1 | `Vec2` math library | cargo, `#[test]`, types, functies, structs, `impl`, operator traits, `Copy`, modules | Eenvoudige loops (kata's) |
-| 2 | Framebuffer en kleuren | **ownership & borrowing**, `Vec`, slices, `Option`, `match` | Index-berekening 2D → 1D, geneste loops, bit-manipulatie |
+| 1 | `Vec2` math library | cargo, `#[test]`, types, functions, structs, `impl`, operator traits, `Copy`, modules | Simple loops (katas), big-O basics |
+| 2 | Framebuffer & colors | **ownership & borrowing**, `Vec`, slices, `Option`, `match` | 2D → 1D indexing, nested loops, bit manipulation |
 | 3 | Window + game loop | crates, `cargo add`, `std::time`, examples, integration tests | Fixed-timestep accumulator |
-| 4 | Drawing primitives | integer types en casting, ranges, iterators | Bresenham, midpoint circle, clipping |
-| 5 | Sprites en image-parsing | `Result`, `?`, eigen error types, `std::fs`, byte slices | Binaire formaten parsen, alpha blending |
-| 6 | Input-systeem | enums, `HashMap`/`HashSet`, `derive(Hash, Eq)`, `From`/`Into` | Edge detection, mapping-tabellen |
+| 4 | Drawing primitives | integer types & casting, ranges, iterators | Bresenham, midpoint circle, clipping |
+| 5 | Sprites & image parsing | `Result`, `?`, custom error types, `std::fs`, byte slices | Parsing binary formats, alpha blending |
+| 6 | Input system | enums, `HashMap`/`HashSet`, `derive(Hash, Eq)`, `From`/`Into` | Edge detection, lookup tables |
 | 7 | Entity storage (ECS-lite) | generics, **lifetimes**, split borrows | Generational indices, free list, SoA vs AoS |
-| 8 | Collision en physics | traits en trait bounds, enum vs trait | AABB/cirkel-tests, spatial grid |
-| 9 | Scenes en resources | trait objects (`Box<dyn>`), `Rc`, `RefCell`, `Drop` | Stack, state machine, handles |
-| 10 | Tekst-rendering | `&str` vs `String`, UTF-8, `const`, `include_bytes!` | Glyph lookup, word wrapping |
-| 11 | Performance | release profiles, benchmarks, iterators vs loops, `Send`/`Sync` | Cache locality, profiling |
-| 12 | API- en crate-design | `pub`, re-exports, docs en doc tests, workspaces | — |
+| 8 | Collision & physics | traits & trait bounds, enum vs trait | AABB/circle tests, spatial grid |
+| 9 | Scenes & resources | trait objects (`Box<dyn>`), `Rc`, `RefCell`, `Drop` | Stack, state machine, handles |
+| 10 | Text rendering | `&str` vs `String`, UTF-8, `const`, `include_bytes!` | Glyph lookup, word wrapping |
+| 11 | Performance deep dive | profilers, threads, `Send`/`Sync`, auto-vectorization | Profiling, parallelism, total frame budget |
+| 12 | API & crate design | `pub`, re-exports, docs & doc tests, workspaces | — |
+
+---
+
+## Performance per week
+
+Every week ends with an **optimization assignment**: predict, measure, one change, measure
+again, record in `performance-log.md` (`method.md` §11). The "Emphasis" column shows the
+focus, but all four recurring questions come back every week.
+
+| Week | Benchmarks | Optimization assignment | Emphasis |
+|---|---|---|---|
+| 1 | No `criterion` yet: time with `std::time::Instant` in the kata crate | A loop vs a closed formula (sum 1..n), in debug vs release. And: why is the loop suddenly just as fast in release? | Big-O, debug vs release, `size_of::<Vec2>()` |
+| 2 | Set up `criterion`. `clear`, filling the buffer via `set_pixel`, checkerboard | Loop order (row-first vs column-first), and filling a slice at once vs `set_pixel` per pixel | Cache, bounds checks, `Vec<Color>` vs `Vec<u32>` |
+| 3 | Measure frame time in the game loop (update and render separately) | Zero allocations per frame: reuse buffers instead of creating them every frame | Frame budget, allocations |
+| 4 | Lines, rects and circles, from small to screen-filling | `fill_rect` per row as a slice vs per pixel, and clip once vs check per pixel | Bounds checks, algorithm complexity |
+| 5 | Blit and alpha blending; parsing a large file | Integer vs float blending, and fast paths for fully transparent or fully opaque | Arithmetic cost per pixel, allocations while parsing |
+| 6 | Looking up input state | `HashMap` vs an array indexed by enum value | Hashing cost, constant factors vs big-O |
+| 7 | Iterating over 1k, 10k and 100k entities | Array of structs vs struct of arrays | Cache, `size_of`, `Option` layout |
+| 8 | Collision checks with 100, 1,000 and 10,000 objects | Naive O(n²) vs a uniform grid broad phase | Making big-O visible in charts |
+| 9 | Scene update via `Box<dyn>` vs generics/enum | Dynamic vs static dispatch | Indirection, inlining |
+| 10 | `draw_text` with an FPS counter | No `String` allocation per frame; glyph lookup via a table | Allocations, lookup cost |
+| 11 | Profiling a full demo scene | Profiler-driven: tackle the biggest hotspot; then parallel rendering | Reading profilers, threads, auto-vectorization |
+| 12 | All benchmarks as a regression suite | A performance section in the README with the key numbers | Where the engine stands vs the budget |
 
 ---
 
 ## Per week
 
 ### Week 1: `Vec2` math library
-- **Doel**: een kleine, volledig geteste 2D-vector library en scalaire helpers.
-- **Klaar als**: `Vec2` met constructor, constanten, optellen/aftrekken/negeren/schalen
-  via operators, lengte, dot product, afstand, normaliseren (met een bewuste keuze voor
-  de nulvector) en lerp. Plus scalaire helpers `clamp`, `approx_eq` en `lerp`. Alles in
-  een eigen module, clippy-schoon, ± 20+ tests. Daarnaast een aparte kata-crate met
-  loop-oefeningen.
-- **Uitgewerkt in** `week-01-vec2/plan.md`.
+- **Goal**: a small, fully tested 2D vector library.
+- **Done when**: `Vec2` with constructor, constants, add/subtract/negate/scale via
+  operators, length, dot product, distance, normalize (with a deliberate choice for the
+  zero vector) and lerp. Plus scalar helpers `clamp`, `approx_eq` and `lerp`. All in its
+  own module, clippy-clean, ± 20+ tests. Also a separate kata crate with loop exercises,
+  and the first measurements (debug vs release, loop vs formula) in the performance log.
+- **Detailed in** `week-01-vec2/plan.md`.
 
-### Week 2: Framebuffer en kleuren
-- **Doel**: een pixel buffer in geheugen waarop je kunt tekenen, en die je kunt exporteren
-  als afbeelding.
-- **Klaar als**: een `Color`-type met packing en unpacking naar het `0RGB`-formaat van
-  `minifb`. Een `Framebuffer` met afmetingen, `clear`, `set_pixel`/`get_pixel` met
-  bounds-gedrag en toegang als slice. Een testpatroon (dambord) en export naar PPM. De
-  student opent zijn eerste zelf-gerenderde afbeelding.
-- **Uitgewerkt in** `week-02-framebuffer/plan.md`.
+### Week 2: Framebuffer & colors
+- **Goal**: a pixel buffer in memory you can draw on and export as an image, with the
+  first real benchmarks.
+- **Done when**: a `Color` type with packing/unpacking to `minifb`'s `0RGB` format. A
+  `Framebuffer` with dimensions, `clear`, `set_pixel`/`get_pixel` with chosen
+  out-of-bounds behaviour, and access as a slice. A test pattern (checkerboard) and PPM
+  export: the student opens their first self-rendered image. `criterion` set up, with
+  benchmarks and the loop-order experiment logged.
+- **Detailed in** `week-02-framebuffer/plan.md` (6 sessions).
 
-### Week 3: Window en game loop
-- **Doel**: de framebuffer in een echt window, met een loop die op vaste tijdstappen
-  update.
-- **Bouwen**:
-  - een `minifb`-window als dunne shell;
-  - een fixed-timestep accumulator als pure, testbare logica (input: verstreken tijd,
-    output: het aantal updates en de interpolatie-factor);
-  - een klok-abstractie zodat tijd testbaar is;
-  - ESC sluit het window;
-  - een eerste `examples/`-demo met een bewegend blokje.
-- **Lezen**: Book §7 (herhaling) en §11.3, §14.1. *Fix Your Timestep!* (Glenn Fiedler).
-  *Game Programming Patterns*: Game Loop, Double Buffer. `minifb`-docs.
-- **Klaar als**: het window opent, er bewegen pixels met een snelheid die niet van de
-  framerate afhangt, en de accumulator is volledig getest.
+### Week 3: Window & game loop
+- **Goal**: the framebuffer in a real window, with a loop that updates in fixed time steps.
+- **Build**:
+  - a `minifb` window as a thin shell;
+  - a fixed-timestep accumulator as pure, testable logic (input: elapsed time; output:
+    number of updates and an interpolation factor);
+  - a clock abstraction so time is testable;
+  - ESC closes the window;
+  - a first demo in `examples/` with a moving square;
+  - frame-time measurement (update and render separately), shown in the console or title.
+- **Read**: Book §7 (review), §11.3, §14.1. *Fix Your Timestep!* (Glenn Fiedler). *Game
+  Programming Patterns*: Game Loop, Double Buffer. The `minifb` docs.
+- **Done when**: the window opens, pixels move at a speed independent of the frame rate,
+  the accumulator is fully tested, and the frame loop allocates nothing per frame.
 
 ### Week 4: Drawing primitives
-- **Doel**: lijnen, rechthoeken en cirkels tekenen, die netjes clippen aan de randen van
-  de buffer.
-- **Bouwen**: horizontale en verticale lijnen, Bresenham-lijnen in alle richtingen,
-  gevulde en omlijnde rechthoeken, en cirkels (midpoint circle algorithm). Alles moet
-  clippen. Stretch-doel: gevulde driehoeken met een scanline-aanpak.
-- **Rust**: `i32` vs `usize`, `as` en de valkuilen ervan, `checked_*`/`saturating_*`,
-  ranges, iterators (Book §13.1–13.2).
-- **Let op**: dit is een algoritme-zware week. Gebruik het algoritme-protocol strikt en
-  trace elke lijn eerst op papier.
-- **Klaar als**: elke primitive heeft tests op pixelniveau, inclusief gedeeltelijk en
-  volledig buiten beeld, en een demo tekent een scène.
+- **Goal**: lines, rectangles and circles that clip neatly at the buffer edges.
+- **Build**: horizontal and vertical lines, Bresenham lines in all directions, filled and
+  outlined rectangles, circles (midpoint circle algorithm). Everything must clip. Stretch:
+  filled triangles with a scanline approach.
+- **Rust**: `i32` vs `usize`, `as` and its pitfalls, `checked_*`/`saturating_*`, ranges,
+  iterators (Book §13.1–13.2).
+- **Note**: an algorithm-heavy week. Follow the algorithm protocol strictly and trace each
+  line on paper first.
+- **Done when**: every primitive has pixel-level tests, including partly and fully
+  off-screen; a demo draws a scene; benchmarks show row-wise filling beats per-pixel.
 
-### Week 5: Sprites en image-parsing
-- **Doel**: afbeeldingen inladen en snel op de framebuffer tekenen.
-- **Bouwen**:
-  - een eigen parser voor PPM (P6, binair) en ongecomprimeerde BMP (24/32-bit), met een
-    eigen error-enum;
-  - een `Image`/`Sprite`-type;
-  - blitting met clipping;
-  - transparantie via een color key;
+### Week 5: Sprites & image parsing
+- **Goal**: load images and draw them onto the framebuffer quickly.
+- **Build**:
+  - the student's own parser for PPM (P6, binary) and uncompressed BMP (24/32-bit), with
+    a custom error enum;
+  - an `Image`/`Sprite` type;
+  - blitting with clipping;
+  - transparency via a color key;
   - alpha blending.
-- **Rust**: Book §9 (helemaal), `impl Display` en `std::error::Error`, `std::fs`,
-  `u32::from_le_bytes`, slices van bytes.
-- **Klaar als**: kapotte bestanden geven nette errors (getest met bytes in de test zelf),
-  een demo toont sprites, en alpha blending is getest op bekende waarden.
+- **Rust**: Book §9 (all), `impl Display` and `std::error::Error`, `std::fs`,
+  `u32::from_le_bytes`, byte slices.
+- **Done when**: broken files give clean errors (tested with bytes inside the test), a
+  demo shows sprites, alpha blending is tested on known values, and blit/blend are
+  benchmarked.
 
-### Week 6: Input-systeem
-- **Doel**: een eigen input-laag die los staat van `minifb`.
-- **Bouwen**: een eigen `Key`- en `MouseButton`-enum met een adapter vanuit `minifb`, de
-  toestanden "ingedrukt", "net ingedrukt" en "net losgelaten" (edge detection: vorige vs
-  huidige frame), de muispositie, en action mapping (bijv. de actie "Springen" ← Space of
-  W).
-- **Rust**: Book §6 (herhaling), §8.3, §19, `derive(Hash, Eq, PartialEq)`, `From`/`Into`.
-- **Lezen**: *Game Programming Patterns*: Command.
-- **Klaar als**: alle toestandsovergangen zijn getest zonder window, en een demo bestuurt
-  een sprite.
+### Week 6: Input system
+- **Goal**: an input layer of the student's own, independent of `minifb`.
+- **Build**: the student's own `Key` and `MouseButton` enums with an adapter from
+  `minifb`; the states "down", "just pressed" and "just released" (edge detection:
+  previous vs current frame); mouse position; action mapping (e.g. action "Jump" ← Space
+  or W).
+- **Rust**: Book §6 (review), §8.3, §19, `derive(Hash, Eq, PartialEq)`, `From`/`Into`.
+- **Read**: *Game Programming Patterns*: Command.
+- **Done when**: all state transitions are tested without a window, and a demo controls a
+  sprite.
 
 ### Week 7: Entity storage (ECS-lite)
-- **Doel**: veel game-objecten beheren zonder vechten met de borrow checker.
-- **Bouwen**: een generational index allocator (spawn, despawn, en het detecteren van
-  "dode" handles), opslag per component, een eenvoudige query (bijvoorbeeld alle entities
-  met positie én snelheid), en systems als functies.
-- **Rust**: Book §10 (helemaal, met nadruk op lifetimes), meerdere `&mut`-borrows en
-  hoe je ze splitst, `Option`-combinators.
-- **Lezen**: Catherine West, RustConf 2018-keynote (blog). *Game Programming Patterns*:
+- **Goal**: manage many game objects without fighting the borrow checker.
+- **Build**: a generational index allocator (spawn, despawn, detecting "dead" handles),
+  storage per component, a simple query (e.g. all entities with position and velocity),
+  and systems as functions.
+- **Rust**: Book §10 (all, with emphasis on lifetimes), multiple `&mut` borrows and how to
+  split them, `Option` combinators.
+- **Read**: Catherine West, RustConf 2018 keynote (blog). *Game Programming Patterns*:
   Component, Data Locality.
-- **Klaar als**: hergebruikte slots geven geen verkeerde entity terug (getest), en een demo
-  laat 1000+ bewegende entities zien.
+- **Done when**: reused slots never return the wrong entity (tested), and a demo shows
+  10,000+ moving entities within the frame budget.
 
-### Week 8: Collision en eenvoudige physics
-- **Doel**: botsingen detecteren en oplossen.
-- **Bouwen**: point-in-rect, AABB vs AABB, cirkel vs cirkel, AABB vs cirkel,
-  penetratiediepte en resolutie, Euler-integratie en zwaartekracht. Stretch-doel: een
-  uniform grid als broad phase.
-- **Rust**: traits en trait bounds, en de ontwerpvraag "enum of trait voor shapes?",
-  met de trade-offs.
-- **Lezen**: MDN *2D collision detection*. *Game Programming Patterns*: Spatial Partition.
-- **Klaar als**: alle collision-functies zijn getest met randgevallen (raken vs overlappen),
-  en een demo laat ballen stuiteren.
+### Week 8: Collision & simple physics
+- **Goal**: detect and resolve collisions.
+- **Build**: point-in-rect, AABB vs AABB, circle vs circle, AABB vs circle, penetration
+  depth and resolution, Euler integration and gravity. A uniform grid as broad phase.
+- **Rust**: traits and trait bounds; the design question "enum or trait for shapes?" and
+  its trade-offs.
+- **Read**: MDN *2D collision detection*. *Game Programming Patterns*: Spatial Partition.
+- **Done when**: all collision functions are tested with edge cases (touching vs
+  overlapping), a demo shows bouncing balls, and benchmarks show the grid vs naive
+  crossover point.
 
-### Week 9: Scenes en resource management
-- **Doel**: menu's, levels en pauze als losse scenes, en assets maar één keer laden.
-- **Bouwen**: een `Scene`-trait (input, update, render), een scene stack (push/pop, bijv.
-  een pauzemenu), en een resource manager met handles (hergebruik van de generational
-  indices).
-- **Rust**: Book §15 en §18.2, `dyn` vs generics, `Rc`/`RefCell` en waarom handles vaak
-  beter zijn, `Drop`.
-- **Lezen**: *Game Programming Patterns*: State.
-- **Klaar als**: scene-overgangen zijn getest, en een demo heeft menu → spel → pauze.
+### Week 9: Scenes & resource management
+- **Goal**: menus, levels and pause as separate scenes; load assets only once.
+- **Build**: a `Scene` trait (input, update, render), a scene stack (push/pop, e.g. a pause
+  menu), and a resource manager with handles (reusing the generational indices).
+- **Rust**: Book §15 and §18.2, `dyn` vs generics, `Rc`/`RefCell` and why handles are
+  often better, `Drop`.
+- **Read**: *Game Programming Patterns*: State.
+- **Done when**: scene transitions are tested, and a demo has menu → game → pause.
 
-### Week 10: Tekst-rendering
-- **Doel**: tekst op het scherm, en een debug overlay.
-- **Bouwen**: een bitmap font (een fixed-width glyph atlas in het eigen image-formaat of
-  als embedded bytes), `draw_text`, en een FPS-teller of debug overlay. Stretch-doel:
-  word wrapping.
-- **Rust**: Book §8.2, `&str` vs `String`, `chars()` vs `bytes()`, waarom je een string
-  niet met een getal kunt indexen, `const`/`static`, `include_bytes!`.
-- **Klaar als**: tekst-layout is getest (posities van glyphs), en de overlay toont de FPS.
+### Week 10: Text rendering
+- **Goal**: text on screen, and a debug overlay.
+- **Build**: a bitmap font (a fixed-width glyph atlas in the student's own image format or
+  as embedded bytes), `draw_text`, and an FPS counter / debug overlay. Stretch: word
+  wrapping.
+- **Rust**: Book §8.2, `&str` vs `String`, `chars()` vs `bytes()`, why you can't index a
+  string with a number, `const`/`static`, `include_bytes!`.
+- **Done when**: text layout is tested (glyph positions), and the overlay shows FPS and
+  frame time without allocating per frame.
 
-### Week 11: Performance
-- **Doel**: meten, begrijpen en versnellen.
-- **Bouwen**: `criterion`-benchmarks voor `clear`, `blit` en lijnen; profileren met
-  `perf`/flamegraph; optimaliseren (per rij werken met slices in plaats van per pixel met
-  bounds checks, geen allocaties per frame, data layout). Optioneel: parallel `clear` en
-  `blit` met threads.
-- **Rust**: Book §13.4, §14.1, §16 (basis), `Send`/`Sync`, `#[inline]`, bounds-check
-  elimination.
-- **Lezen**: *The Rust Performance Book*, de `criterion`-docs. *Game Programming Patterns*:
-  Data Locality.
-- **Klaar als**: er zijn voor- en na-metingen voor minstens 3 optimalisaties, met uitleg
-  waarom ze helpen.
+### Week 11: Performance deep dive
+- **Goal**: from micro-benchmarks to the whole picture: where does the frame time go?
+- **Build**:
+  - profile a full demo scene with a sampling profiler (`samply` works on both machines;
+    `perf` on Linux) and read the flame graph;
+  - tackle the biggest hotspot that the profiler shows (not the one you guess);
+  - parallel rendering: split the framebuffer into row bands across threads (`std::thread`
+    scoped threads) and measure the speed-up;
+  - auto-vectorization: does the compiler use SIMD for `clear` or blending? Check the
+    assembly with Compiler Explorer and explain the result.
+- **Rust**: Book §16, `Send`/`Sync`, `std::thread::scope`, release profile settings (Book
+  §14.1), `#[inline]`, bounds-check elimination.
+- **Read**: *The Rust Performance Book* (profiling chapters), *Game Programming Patterns*:
+  Data Locality (review).
+- **Done when**: a before/after profile of the demo scene, a measured speed-up from
+  threads (with an explanation of why it isn't N×), and a frame-budget table per engine
+  part in the performance log.
 
-### Week 12: API- en crate-design, en de overstap naar de game
-- **Doel**: de engine bruikbaar maken als library.
-- **Bouwen**: een review van de publieke API, `///`-docs en doc tests, `cargo doc`, een
-  `prelude`-module met `pub use`, een README, en de omzetting naar een Cargo workspace
-  (`engine` + `game`). Daarna een ontwerpdocument voor de game in `docs/`.
-- **Rust**: Book §7 (herhaling), §14.2–14.3, *Rust API Guidelines*.
-- **Klaar als**: `cargo doc` geeft nette documentatie, en de game-crate gebruikt alleen de
-  publieke API.
+### Week 12: API & crate design, and the move to the game
+- **Goal**: make the engine usable as a library.
+- **Build**: a review of the public API, `///` docs and doc tests, `cargo doc`, a
+  `prelude` module with `pub use`, a README with a performance section, and the conversion
+  to a Cargo workspace (`engine` + `game`). Then a design document for the game in `docs/`.
+- **Rust**: Book §7 (review), §14.2–14.3, *Rust API Guidelines*.
+- **Done when**: `cargo doc` produces clean documentation, the game crate uses only the
+  public API, and all benchmarks still run as a regression suite.
 
 ---
 
-## Fase 2: de game (na week 12)
+## Phase 2: the game (after week 12)
 
-Pas als de engine staat. Het genre kiest de student dan zelf. Claude helpt via vragen bij
-de scope, bijvoorbeeld met de vraag welke engine-onderdelen ontbreken. Werkwijze: dezelfde
-regels, weekstructuur en TDD.
+Only once the engine stands. The student picks the genre then. Claude helps scope it
+through questions, such as which engine parts are missing. Same rules, weekly structure,
+TDD and performance discipline.
 
-## Mogelijke uitbreidingen (later, alleen als de student wil)
+## Possible extensions (later, only if the student wants)
 
-- Camera/viewport en schaling, sprite-animatie, tilemaps
-- Audio (eigen WAV-parser, en dan een audio-backend)
-- Een GPU-backend met `wgpu` (*Learn Wgpu*)
-- Multithreading in de engine
+- Camera/viewport and scaling, sprite animation, tilemaps
+- Audio (own WAV parser, then an audio backend)
+- A GPU backend with `wgpu` (*Learn Wgpu*)
+- Explicit SIMD
 - 3D (software rasterizer)

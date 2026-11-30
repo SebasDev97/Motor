@@ -1,126 +1,159 @@
-# Setup: toolchain, VS Code en project
+# Setup: toolchain, editor, project, benchmarks and profilers
 
-> **Voor Claude**: begeleid de student stap voor stap. Laat hem elk commando **zelf typen**
-> en de output delen. Leg bij elke stap kort uit **waarom**. Claude voert hier zelf niets
-> uit (Regel 1). Versienummers en pakketnamen kunnen veranderd zijn; laat de student bij
-> twijfel de officiële docs checken.
+> **For Claude**: guide the student step by step. Have them **type every command
+> themselves** and share the output. Briefly explain **why** at each step. Claude runs
+> nothing here (Rule 1). Version numbers and package names may have changed; when in doubt,
+> have the student check the official docs.
 
 ---
 
-## A. Rust-toolchain (week 1, sessie 1)
+## A. Rust toolchain (week 1, session 1)
 
-1. **Wat is er geïnstalleerd?**
+1. **What's installed?**
    - `rustc --version`, `cargo --version`, `rustup --version`
-   - Werkt `rustup` niet, dan is Rust waarschijnlijk via `pacman` geïnstalleerd (pakket
-     `rust`).
-2. **Advies: gebruik `rustup`.** Daarmee beheer je componenten (clippy, rustfmt,
-   rust-src) en updates zoals de Rust-docs het verwachten. Op CachyOS en Arch gaat dat
-   met het pakket `rustup` via `pacman`. Dat vervangt het pakket `rust`. Daarna
-   `rustup default stable`.
-   - Vraag aan de student: "Wat is het verschil tussen een toolchain via je package
-     manager en via rustup? Wat zijn de voor- en nadelen?"
-3. **Componenten controleren**: `rustup component list --installed`. Je hebt in ieder
-   geval `clippy`, `rustfmt` en `rust-src` nodig (die laatste gebruikt rust-analyzer).
-   Ontbreekt er één, dan installeer je die met `rustup component add …`.
-4. **Linker**: `cargo` heeft een C-linker nodig. Op CachyOS is `base-devel` (met `gcc`)
-   meestal al aanwezig. Controleer dat met `gcc --version`.
-5. **Updaten**: `rustup update`. Doe dat af en toe, niet midden in een week.
-6. **PATH**: binaries die je met `cargo install` installeert, komen in `~/.cargo/bin`.
-   Die map moet in je `PATH` staan (`echo $PATH`).
+   - If `rustup` doesn't work, Rust was probably installed via `pacman` (package `rust`).
+2. **Advice: use `rustup`.** It manages components (clippy, rustfmt, rust-src) and
+   updates the way the Rust docs expect. On CachyOS/Arch: install the `rustup` package via
+   `pacman` (it replaces the `rust` package), then `rustup default stable`.
+   - Ask the student: "What's the difference between a toolchain from your package manager
+     and one from rustup? Pros and cons?"
+3. **Check components**: `rustup component list --installed`. You need at least `clippy`,
+   `rustfmt` and `rust-src` (used by rust-analyzer). Add missing ones with
+   `rustup component add …`.
+4. **Linker**: `cargo` needs a C linker. On CachyOS, `base-devel` (with `gcc`) is usually
+   present. Check with `gcc --version`.
+5. **Updating**: `rustup update`. Do this now and then, not in the middle of a week.
+6. **PATH**: binaries installed with `cargo install` go to `~/.cargo/bin`. That directory
+   must be in your `PATH` (`echo $PATH`).
 
-## B. VS Code
+### On the MacBook
 
-### B1. AI-functies uit
+- Install Rust via the official installer from https://rustup.rs (not Homebrew), so both
+  machines use `rustup`.
+- The Xcode Command Line Tools provide the linker: `xcode-select --install`.
+- Keep both machines on the same toolchain version (`rustc --version`). Remember: never
+  compare benchmark numbers across the two machines.
 
-- Zoek in Settings naar **`chat.disableAIFeatures`** en vink die aan. Dat schakelt de
-  ingebouwde AI-functies uit, zoals chat en inline suggestions, en ook de
-  Copilot-extensies.
-- Heb je Copilot- of andere AI-extensies geïnstalleerd, schakel die dan ook uit of
-  verwijder ze.
-- Dit kan ook per project, in de workspace-settings. Claude vraagt aan het begin van
-  elke sessie of dit nog uit staat.
+## B. Editor
 
-### B2. Extensies
+### B1. Turn AI features off
 
-| Extensie | ID | Waarom |
+- **VS Code**: search Settings for **`chat.disableAIFeatures`** and check it. This disables
+  the built-in AI features (chat, inline suggestions) and the Copilot extensions. Also
+  disable or uninstall any other AI extensions. Can also be set per project in the
+  workspace settings.
+- **RustRover** (if used later): disable the AI Assistant plugin and full-line code
+  completion in Settings.
+- Claude asks at the start of every session whether this is still off.
+
+### B2. VS Code extensions
+
+| Extension | ID | Why |
 |---|---|---|
-| **rust-analyzer** | `rust-lang.rust-analyzer` | Taalondersteuning: types, errors, go-to-definition. Onmisbaar. |
-| **CodeLLDB** | `vadimcn.vscode-lldb` | Debugger. Stap door je code en bekijk variabelen, handig bij loops. |
-| **Even Better TOML** | `tamasfe.even-better-toml` | Syntax en validatie voor `Cargo.toml`. |
-| **Dependi** | `fill-labs.dependi` | Laat in `Cargo.toml` zien of crates up-to-date zijn (opvolger van "crates"). |
-| *Error Lens* (optioneel) | `usernamehw.errorlens` | Toont errors inline. **Let op**: lees de volledige error alsnog in de terminal (`cargo build`), want die is veel rijker. |
+| **rust-analyzer** | `rust-lang.rust-analyzer` | Language support: types, errors, go-to-definition. Essential. |
+| **CodeLLDB** | `vadimcn.vscode-lldb` | Debugger. Step through code and inspect variables, useful for loops. |
+| **Even Better TOML** | `tamasfe.even-better-toml` | Syntax and validation for `Cargo.toml`. |
+| **Dependi** | `fill-labs.dependi` | Shows in `Cargo.toml` whether crates are up to date (successor of "crates"). |
+| *Error Lens* (optional) | `usernamehw.errorlens` | Shows errors inline. **Note**: still read the full error in the terminal (`cargo build`); it's much richer. |
 
-> Gebruik je de open-source build van VS Code (`code` uit de repo's)? Dan komen extensies
-> van Open VSX in plaats van de Microsoft Marketplace. rust-analyzer en CodeLLDB staan
-> daar ook. Bij de rest moet je even zoeken.
+> On the open-source build of VS Code (`code` from the repos), extensions come from Open
+> VSX instead of the Microsoft Marketplace. rust-analyzer and CodeLLDB are there too; check
+> the rest.
 
-### B3. Aanbevolen instellingen (workspace)
+### B3. Recommended settings (workspace)
 
-Laat de student deze instellingen zelf opzoeken in de Settings UI en aanzetten, of in
-`.vscode/settings.json` zetten:
-- **rust-analyzer: Check Command** op `clippy` (`rust-analyzer.check.command`). Zo zie
-  je clippy-warnings meteen in de editor.
-- **Format on Save** voor Rust, met rust-analyzer als formatter. Optioneel: `cargo fmt`
-  blijft hoe dan ook een vaste stap in de refactor-fase.
-- **Inlay hints** aan laten staan. Die tonen afgeleide types, wat heel leerzaam is.
-  Vraag regelmatig: "Welk type denk je dat dit is?" en laat de student het daarna checken.
+Let the student find and enable these in the Settings UI, or put them in
+`.vscode/settings.json` (which is committed, so they sync to the MacBook):
+- **rust-analyzer: Check Command** set to `clippy` (`rust-analyzer.check.command`), so
+  clippy warnings show up in the editor immediately.
+- **Format on Save** for Rust with rust-analyzer as formatter. Optional: `cargo fmt` stays
+  a fixed step in the refactor phase anyway.
+- Keep **inlay hints** on. They show inferred types, which is very educational. Ask
+  regularly: "What type do you think this is?" and let the student check.
 
-## C. Het project
+## C. The project
 
-1. Maak een map voor het project, bijvoorbeeld `~/projects/<naam-engine>`. Laat de student
-   de naam zelf kiezen.
-2. Zet `CLAUDE.md` en de map `docs/` in de root van die map.
-3. In die map: `cargo init --lib`. Vraag:
-   - "Wat is het verschil tussen een lib crate en een bin crate?"
-   - "Welke bestanden heeft cargo aangemaakt, en wat doet elk ervan?"
-   - "Heeft cargo ook een git-repo aangemaakt? Hoe check je dat?"
-4. Controleer de `.gitignore` (er hoort `/target` in te staan) en vraag waarom.
-5. Run `cargo test` en verken de gegenereerde voorbeeldtest (zie week 1, sessie 1).
-6. Eerste commit: `chore: initial project setup`.
+1. Create a project folder, e.g. `~/projects/<engine-name>`. Let the student pick the name.
+2. Put `CLAUDE.md` and the `docs/` folder in its root.
+3. In that folder: `cargo init --lib`. Ask:
+   - "What's the difference between a lib crate and a bin crate?"
+   - "Which files did cargo create, and what does each do?"
+   - "Did cargo also create a git repo? How do you check?"
+4. Replace the generated `.gitignore` with the project's minimal one (`/target/`, `/out/`,
+   `.claude/settings.local.json`, `.idea/`, `.DS_Store`). Ask why `/target/` must be
+   ignored and why `Cargo.lock` is committed.
+5. Run `cargo test` and explore the generated example test (see week 1, session 1).
+6. First commit: `chore: initial project setup`.
 
-**Verwachte structuur (groeit per week)**
+**Expected structure (grows per week)**
 
 ```
 <project>/
 ├── CLAUDE.md
-├── docs/                 ← alleen Claude schrijft hier
+├── docs/                 ← only Claude writes here
 ├── Cargo.toml
 ├── src/
 │   ├── lib.rs
-│   └── math/             ← week 1 (de student kiest de exacte indeling)
-├── examples/             ← vanaf week 3: demo's
-└── tests/                ← vanaf week 3: integration tests
+│   └── math/             ← week 1 (the student chooses the exact layout)
+├── benches/              ← from week 2: criterion benchmarks
+├── examples/             ← from week 3: demos
+├── tests/                ← from week 3: integration tests
+└── out/                  ← rendered output, ignored by git
 ```
 
-## D. Kata-crate (week 1, sessie 2)
+## D. Kata crate (week 1, session 2)
 
-Een **apart** project naast de engine voor loop- en algoritme-oefeningen, zodat de
-engine schoon blijft.
-- Naast de engine-map: `cargo new --lib katas`. Ook hier geldt: tests eerst.
-- Claude geeft de kata-opdrachten in woorden. De student schrijft tests en implementatie.
-- Hier mag de student ook de ownership-puzzels uit week 2 uitproberen.
+A **separate** project next to the engine for loop and algorithm exercises, so the engine
+stays clean.
+- Next to the engine folder: `cargo new --lib katas`. Tests first here too.
+- Claude gives kata assignments in words; the student writes tests and implementation.
+- The ownership puzzles from week 2 and the week 1 timing experiment also go here.
 
-## E. Optioneel: Rustlings
+## E. Optional: Rustlings
 
-Kleine oefeningen om syntax te drillen. Goed als warming-up van 10–15 minuten of voor
-extra reps.
-- Installeren: `cargo install rustlings`. Initialiseren **buiten** het engine-project:
-  `rustlings init`, daarna `cd rustlings` en `rustlings`.
-- Wordt `rustlings` niet gevonden, controleer dan of `~/.cargo/bin` in je `PATH` staat.
-- Gebruik **niet** de ingebouwde hints of oplossingen zonder het eerst zelf te proberen.
+Small exercises to drill syntax. Good as a 10–15 minute warm-up or for extra reps.
+- Install: `cargo install rustlings`. Initialize **outside** the engine project:
+  `rustlings init`, then `cd rustlings` and `rustlings`.
+- If `rustlings` isn't found, check that `~/.cargo/bin` is in your `PATH`.
+- Don't use the built-in hints or solutions before trying yourself.
 
-## F. Week 3: window-dependencies
+## F. Week 3: window dependencies
 
-`minifb` heeft op Linux libraries nodig voor X11 en/of Wayland (zoals `libxkbcommon` en
-`wayland`). Op een CachyOS-desktop zijn die meestal al aanwezig.
-- Laat de student de sectie *Build instructions* in de README van `minifb` lezen
-  (github.com/emoon/rust_minifb) en zelf de juiste pakketnamen voor Arch zoeken.
-- Toevoegen met `cargo add minifb`. Vraag: "Wat is er in `Cargo.toml` en `Cargo.lock`
-  veranderd, en waarom bestaan ze allebei?"
+`minifb` needs X11 and/or Wayland libraries on Linux (such as `libxkbcommon` and
+`wayland`). On a CachyOS desktop these are usually present already.
+- Let the student read the *Build instructions* in the `minifb` README
+  (github.com/emoon/rust_minifb) and find the right Arch package names themselves.
+- Add it with `cargo add minifb`. Ask: "What changed in `Cargo.toml` and `Cargo.lock`, and
+  why do both exist?"
 
-## G. Debuggen (vanaf week 2)
+## G. Debugging (from week 2)
 
-- CodeLLDB kan zelf een launch-configuratie aanmaken uit `Cargo.toml`. Ook tests debuggen
-  kan, via de "Debug"-knop die rust-analyzer boven elke test toont.
-- Gebruik de debugger vooral bij loops: zet een breakpoint in de loop en kijk per
-  iteratie naar de variabelen. Vergelijk dat met je handmatige trace.
+- CodeLLDB can generate a launch configuration from `Cargo.toml`. Tests can be debugged
+  too, via the "Debug" button rust-analyzer shows above each test.
+- Use the debugger especially for loops: set a breakpoint inside the loop and watch the
+  variables per iteration. Compare with your hand trace.
+
+## H. Benchmarks with criterion (week 2)
+
+- Let the student read the *Getting Started* chapter of the criterion book
+  (`resources.md`) and set it up themselves: criterion as a **dev-dependency**, a file in
+  `benches/`, and a `[[bench]]` entry with the default harness turned off. Ask: "Why
+  does criterion need its own harness? What's a dev-dependency, and why not a normal one?"
+- Run with `cargo bench`. Ask: "Which profile does this build with? Why does that matter?"
+- criterion keeps results in `target/criterion` and compares each run with the previous
+  one. Ask: "What does 'change within noise threshold' mean?"
+- HTML reports with plots are optional (a crate feature). Useful from week 8 for big-O
+  charts.
+- Record the machine (CachyOS desktop or MacBook) with every result in the log.
+
+## I. Profilers (from week 3, in depth in week 11)
+
+- **samply**: a sampling CPU profiler that works on both Linux and macOS and shows
+  results in the Firefox Profiler UI. Usage: `samply record` followed by the command to
+  profile, e.g. a release build of an example.
+- **perf** (Linux only): available on CachyOS via `pacman`. Can also feed samply.
+- **Instruments** (macOS): comes with Xcode, an alternative on the MacBook.
+- For readable profiles, the release build needs debug info. Let the student find out in
+  the Cargo Book how to enable it (`[profile.release]`), and ask what it costs.
+- Profiler output files (such as `perf.data`) don't belong in git. When they appear, the
+  student adds them to `.gitignore`.

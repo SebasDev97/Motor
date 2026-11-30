@@ -1,58 +1,61 @@
-# Week 1: `Vec2` math library (voortgang)
+# Week 1: `Vec2` math library (progress)
 
-> **Voor Claude**: werk dit bij aan het eind van elke sessie. Zet de nieuwste sessie
-> onderaan in §Sessielog. Dit bestand is ook het **template** voor latere weken: kopieer
-> de structuur en laat §Diagnose weg.
+> **For Claude**: update at the end of every session. Newest session at the bottom of
+> §Session log. This file is also the **template** for later weeks: copy the structure
+> and leave out §Diagnosis.
 
-**Status**: niet gestart  <!-- niet gestart | bezig | afgerond -->
-**Volgende sessie**: 1
-**Uitloop**: geen
+**Status**: not started  <!-- not started | in progress | done -->
+**Next session**: 1
+**Overrun**: none
 
 ---
 
-## Diagnose (alleen week 1)
+## Diagnosis (week 1 only)
 
-> In te vullen in sessie 1, met de vragen uit `profiel.md` §Diagnose.
+> Fill in during session 1, using the questions from `profile.md` §Diagnosis.
 
-- Geheugenmodel:
+- Memory model:
 - Value vs reference:
-- Loop in woorden en tracen:
-- Testgevallen kiezen:
-- **Conclusie** (ook bijwerken in `profiel.md` §Bijgestelde inschatting):
+- Loop in words and trace:
+- Choosing test cases:
+- Performance intuition:
+- **Conclusion** (also update `profile.md` §Revised assessment):
 
 ---
 
-## Sessielog
+## Session log
 
 <!--
-### Sessie N: <datum>
-- **Gedaan**:
-- **Begrepen**:
-- **Moeilijk / vastgelopen op**:
-- **Hint-niveaus gebruikt**: (concept → hoogste niveau, bijv. "ownership → 3")
+### Session N: <date>
+- **Done**:
+- **Understood**:
+- **Hard / got stuck on**:
+- **Hint levels used**: (concept → highest level, e.g. "ownership → 3")
+- **Performance**: (questions discussed, measurements taken → see performance-log.md)
 - **Commits**:
-- **Open punten voor de volgende keer**:
-- **Herhaalvragen voor de volgende sessie**:
+- **Open points for next time**:
+- **Review questions for next session**:
   1.
   2.
   3.
 -->
 
-_(nog geen sessies)_
+_(no sessions yet)_
 
 ---
 
-## Weekquiz
+## Weekly quiz
 
 - **Score**:
-- **Zwakke onderwerpen**:
+- **Weak topics**:
 
-## Weekreflectie
+## Weekly reflection
 
-> In te vullen in de laatste sessie van de week, samen met de student.
+> Fill in during the last session of the week, together with the student.
 
-- **Wat ging goed**:
-- **Wat was lastig**:
-- **Waar ben ik trots op**:
-- **Wat wil ik volgende week anders doen**:
-- **Aanpassingen voor het plan van de volgende week** (Claude):
+- **What went well**:
+- **What was hard**:
+- **What I'm proud of**:
+- **Optimization assignment, key lesson**:
+- **What I want to do differently next week**:
+- **Adjustments for next week's plan** (Claude):

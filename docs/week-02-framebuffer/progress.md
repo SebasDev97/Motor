@@ -1,45 +1,47 @@
-# Week 2: Framebuffer en kleuren (voortgang)
+# Week 2: Framebuffer & colors (progress)
 
-> **Voor Claude**: werk dit bij aan het eind van elke sessie. Zet de nieuwste sessie
-> onderaan in §Sessielog.
+> **For Claude**: update at the end of every session. Newest session at the bottom of
+> §Session log.
 
-**Status**: niet gestart  <!-- niet gestart | bezig | afgerond -->
-**Volgende sessie**: 1
-**Uitloop**: geen
+**Status**: not started  <!-- not started | in progress | done -->
+**Next session**: 1
+**Overrun**: none
 
 ---
 
-## Sessielog
+## Session log
 
 <!--
-### Sessie N: <datum>
-- **Gedaan**:
-- **Begrepen**:
-- **Moeilijk / vastgelopen op**:
-- **Hint-niveaus gebruikt**: (concept → hoogste niveau, bijv. "ownership → 3")
+### Session N: <date>
+- **Done**:
+- **Understood**:
+- **Hard / got stuck on**:
+- **Hint levels used**: (concept → highest level, e.g. "ownership → 3")
+- **Performance**: (questions discussed, measurements taken → see performance-log.md)
 - **Commits**:
-- **Open punten voor de volgende keer**:
-- **Herhaalvragen voor de volgende sessie**:
+- **Open points for next time**:
+- **Review questions for next session**:
   1.
   2.
   3.
 -->
 
-_(nog geen sessies)_
+_(no sessions yet)_
 
 ---
 
-## Weekquiz
+## Weekly quiz
 
 - **Score**:
-- **Zwakke onderwerpen**:
+- **Weak topics**:
 
-## Weekreflectie
+## Weekly reflection
 
-> In te vullen in de laatste sessie van de week, samen met de student.
+> Fill in during the last session of the week, together with the student.
 
-- **Wat ging goed**:
-- **Wat was lastig**:
-- **Waar ben ik trots op**:
-- **Wat wil ik volgende week anders doen**:
-- **Aanpassingen voor het plan van de volgende week** (Claude):
+- **What went well**:
+- **What was hard**:
+- **What I'm proud of**:
+- **Optimization assignment, key lesson**:
+- **What I want to do differently next week**:
+- **Adjustments for next week's plan** (Claude):

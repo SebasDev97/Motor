@@ -1,221 +1,293 @@
-# Week 2: Framebuffer en kleuren
+# Week 2: Framebuffer & colors
 
-> **Voor Claude**: gedrag staat in woorden, de student schrijft tests en code (Regel 0).
-> Pas dit plan aan het eind van week 1 aan op basis van `week-01-vec2/progress.md`. Ging
-> ownership in sessie 3 van week 1 moeizaam, plan dan meer reps in sessie 1.
+> **For Claude**: behaviour in words; the student writes tests, code and benchmarks
+> (Rule 0). Adjust this plan at the end of week 1 based on `week-01-vec2/progress.md`. If
+> ownership was a struggle in week 1 session 3, plan more reps in session 1.
+> This week has **6 sessions**: the performance focus gets its own session.
 
-## Weekdoel
+## Week goal
 
-Een **pixel buffer in geheugen**: het canvas waar de hele engine later op tekent. Aan het
-eind van de week opent de student zijn **eerste zelf-gerenderde afbeelding**. Dit is ook
-de week van **ownership en borrowing**, het hart van Rust.
+A **pixel buffer in memory**: the canvas the whole engine will draw on. By the end of the
+week the student opens their **first self-rendered image** and has **real benchmarks**
+with a logged optimization. This is also the week of **ownership and borrowing**, the heart
+of Rust.
 
-- **Rust-concepten**: stack vs heap, ownership, move vs copy, `Drop`, references en
-  borrowing (`&` en `&mut`), slices, `Vec`, `Option`, `match`, `if let`, integer
-  types en casting, bit-operatoren, een eerste kennismaking met `Result`.
-- **Algoritme-focus**: 2D-coördinaten omrekenen naar een 1D-index (row-major), geneste
-  loops, bit-manipulatie.
-- **Klaar als**:
-  - een `Color`-type (rood, groen, blauw en alpha als `u8`) met packing en unpacking naar
-    het `0RGB`-formaat dat `minifb` verwacht (bovenste 8 bits genegeerd, dan R, G, B);
-  - een `Framebuffer` met breedte, hoogte en pixels, met `clear`, `set_pixel` en
-    `get_pixel` met bewust gekozen bounds-gedrag, en toegang tot de pixels als slice;
-  - een dambord-testpatroon;
-  - export naar PPM, eerst als bytes in geheugen (testbaar) en dan naar een bestand;
-  - alles getest en clippy-schoon.
-
----
-
-## Sessie 1: ownership, en het `Color`-type
-
-**Doel**: het ownership-model echt begrijpen, en een eerste type met bit-manipulatie.
-
-**Lezen** (± 30 min): Book §4.1 *What is Ownership?*, helemaal, rustig.
-
-**Begripsvragen**
-- Wat is het verschil tussen stack en heap? Waar staat een `Vec2`? En een `String`?
-- Wat zijn de drie ownership-regels? Leg ze in eigen woorden uit.
-- Wat is het verschil tussen move en copy? Waarom is `Vec2` uit week 1 `Copy` en een
-  `String` niet?
-- Koppeling met de diagnose: "Je zei in week 1 dat in jouw taal [antwoord]. Hoe werkt
-  dat in Rust? Wie ruimt op, en wanneer?"
-
-**Ownership-puzzels** (± 20 min): Claude geeft 4–6 korte snippets in een **ongerelateerd
-domein**, bijvoorbeeld boektitels als `String` of een lijst met namen (zie `methode.md`
-§2). Per snippet vraagt Claude: "Compileert dit? Zo nee, welke error verwacht je en op
-welke regel?" De student checkt het in de kata-crate en leest de error zelf.
-
-**Bouwen: `Color`** (± 50 min)
-- Een kleur heeft vier componenten van 0–255: rood, groen, blauw en alpha.
-- Een paar constanten: zwart, wit, rood, groen, blauw.
-- **Packing** naar `u32` in `0RGB`-formaat. Rood (255, 0, 0) wordt dan het getal met
-  alleen de bits 16–23 aan. De student schrijft eerst met de hand de bits uit voor één
-  voorbeeldkleur (algoritme-protocol).
-- **Unpacking** van `u32` terug naar een kleur. Ontwerpvraag: welke alpha krijg je terug?
-- **Roundtrip**: inpakken en weer uitpakken geeft dezelfde kleur (rekening houdend met
-  de keuze voor alpha).
-
-**Klaar als**: de puzzels zijn gedaan, `Color` is getest en gecommit, en de student kan
-move vs copy uitleggen zonder hulp.
-
-**Aandachtspunten voor Claude**
-- Bit-operatoren staan in Book Appendix B. Verwijs daarnaar en leg ze niet uit.
-- Vraag bij shifts: "Wat gebeurt er als je een `u8` naar links schuift voordat je hem
-  omzet naar `u32`?" Laat de student het met een test ontdekken.
+- **Rust concepts**: stack vs heap, ownership, move vs copy, `Drop`, references and
+  borrowing (`&` and `&mut`), slices, `Vec`, `Option`, `match`, `if let`, integer types
+  and casting, bit operators, a first look at `Result`, dev-dependencies, release profiles.
+- **Algorithm focus**: 2D coordinates to a 1D index (row-major), nested loops, bit
+  manipulation.
+- **Performance focus**: heap allocation of the buffer, memory layout and cache (loop
+  order), bounds checks per pixel, the frame budget at 640×360.
+- **Done when**:
+  - a `Color` type (red, green, blue and alpha as `u8`) with packing/unpacking to the
+    `0RGB` format `minifb` expects (top 8 bits ignored, then R, G, B);
+  - a `Framebuffer` with width, height and pixels, with `clear`, `set_pixel` and
+    `get_pixel` with deliberately chosen out-of-bounds behaviour, and access to the pixels
+    as a slice;
+  - a checkerboard test pattern;
+  - PPM export, first as bytes in memory (testable), then to a file;
+  - `criterion` set up with benchmarks for `clear`, a full fill via `set_pixel`, and the
+    checkerboard, at 640×360;
+  - the loop-order and fill experiments in `performance-log.md`;
+  - everything tested and clippy-clean.
 
 ---
 
-## Sessie 2: `Vec` en de framebuffer-basis
+## Session 1: ownership, and the `Color` type
 
-**Doel**: een buffer met pixels op de heap, en de index-formule zelf afleiden.
+**Goal**: really understand the ownership model, and a first type with bit manipulation.
 
-**Lezen** (± 25 min): Book §8.1 *Storing Lists of Values with Vectors*. *Game Programming
-Patterns*: **Double Buffer**, alleen de sectie "Motivation" (concept).
+**Reading** (± 30 min): Book §4.1 *What is Ownership?*, all of it, slowly.
 
-**Begripsvragen**
-- Wat is het verschil tussen een array `[T; N]`, een `Vec<T>` en een slice `&[T]`?
-- Waarom kan de compiler bij `v[10]` niet controleren of de index geldig is? Wat gebeurt
-  er dan tijdens runtime? En wat doet `.get(10)` anders?
-- Ontwerpvraag: sla je pixels op als `Vec<Color>` of als `Vec<u32>`? Kijk vooruit: in week
-  3 wil `minifb` een slice van `u32`. Wat zijn de kosten van elke keuze (geheugen,
-  conversie per frame)?
+**Comprehension questions**
+- What's the difference between the stack and the heap? Where does a `Vec2` live? A
+  `String`?
+- What are the three ownership rules? Explain them in your own words.
+- What's the difference between move and copy? Why is `Vec2` from week 1 `Copy` and a
+  `String` isn't?
+- Link to the diagnosis: "In week 1 you said that in your language [answer]. How does that
+  work in Rust? Who cleans up, and when?"
 
-**Algoritme-protocol: de index-formule** (± 15 min)
-- Teken een grid van 4 breed en 3 hoog op papier. Nummer de cellen rij voor rij vanaf 0.
-- Welke index heeft (0, 0)? (3, 0)? (0, 1)? (2, 2)? En de laatste cel?
-- Laat de student zelf de formule afleiden en in woorden opschrijven. Geef hem niet.
+**Ownership puzzles** (± 20 min): Claude gives 4–6 short snippets in an **unrelated
+domain**, e.g. book titles as `String`s or a list of names (see `method.md` §2). Per
+snippet Claude asks: "Does this compile? If not, which error do you expect, and on which
+line?" The student checks in the kata crate and reads the error themselves.
 
-**Bouwen**
-- Een nieuwe framebuffer met een breedte, een hoogte en een vulkleur:
-  - heeft precies breedte × hoogte pixels;
-  - elke pixel heeft de vulkleur;
-  - breedte en hoogte zijn op te vragen.
-- Een (private) helper die x en y omrekent naar een index. Test op de vier hoeken en op
-  een punt in het midden, met dezelfde waarden als op papier.
-- Ontwerpvraag: wat moet er gebeuren bij breedte of hoogte 0?
+**Build: `Color`** (± 50 min)
+- A color has four components from 0–255: red, green, blue and alpha.
+- A few constants: black, white, red, green, blue.
+- **Packing** to a `u32` in `0RGB` format. Red (255, 0, 0) is then the number with only
+  bits 16–23 set. The student first writes out the bits for one example color by hand
+  (algorithm protocol).
+- **Unpacking** a `u32` back to a color. Design question: which alpha do you get back?
+- **Round trip**: packing then unpacking gives the same color (taking the alpha choice
+  into account).
 
-**Klaar als**: de framebuffer kan aangemaakt worden, de index-helper is getest, en alles
-is gecommit.
+**Performance questions**
+- "How many bytes is a `Color`? And a `u32`? Predict, then check with `size_of` in a test."
+- "Packing costs a few shifts and ORs. If you pack every pixel every frame at 640×360, how
+  many operations is that per second at 60 FPS? Is that a problem?" (Keep the answer for
+  session 2's design question.)
 
-**Aandachtspunten voor Claude**
-- Vraag bij elke test: "Welke waarde verwacht je, en hoe heb je die uitgerekend?"
-- Rekent de student breedte × hoogte uit met `u32`? Vraag dan wat er bij een heel grote
-  buffer gebeurt.
+**Done when**: puzzles done, `Color` tested and committed, and the student can explain move
+vs copy without help.
 
----
-
-## Sessie 3: bounds, `Option` en `match`
-
-**Doel**: veilig omgaan met coördinaten buiten de buffer, en leren denken in "misschien
-een waarde".
-
-**Lezen** (± 30 min): Book §6.1 *Defining an Enum* (met de nadruk op `Option`), §6.2
-*The match Control Flow Construct*, §6.3 *Concise Control Flow with if let and let...else*.
-
-**Begripsvragen**
-- Hoe verhoudt `Option` zich tot `null` in C# of TypeScript? Wat dwingt de compiler af
-  dat C# niet afdwingt?
-- Waarom moet een `match` exhaustive zijn? Wat is het voordeel daarvan?
-- Ontwerpvraag: wat moet `set_pixel` doen buiten de buffer? Panic, stil negeren, of iets
-  teruggeven? En `get_pixel`? Denk vooruit: in week 4 tekenen we lijnen die half buiten
-  beeld vallen.
-- Ontwerpvraag: welk type krijgen coördinaten, `usize` of `i32`? Wat gebeurt er met een
-  lijn die links buiten beeld begint (x is negatief)? Mag de keuze later nog veranderen?
-
-**Bouwen**
-- `get_pixel` geeft de kleur op (x, y) terug, met het gedrag buiten de buffer dat de
-  student gekozen heeft.
-- `set_pixel` zet de kleur op (x, y). Na het zetten geeft `get_pixel` die kleur terug.
-- Randgevallen als tests: x precies gelijk aan de breedte, y precies gelijk aan de
-  hoogte, heel grote waarden, en negatieve waarden als de student `i32` kiest.
-- `set_pixel` buiten de buffer verandert geen enkele pixel (als dat de keuze is).
-
-**Klaar als**: het bounds-gedrag is bewust gekozen, uitgelegd en volledig getest.
-
-**Aandachtspunten voor Claude**
-- De keuze tussen `usize` en `i32` is een echte ontwerpbeslissing. Laat de student de
-  trade-off verwoorden, en noteer zijn keuze in `progress.md` zodat je er in week 4 op
-  kunt terugkomen.
-- Een veelgemaakte fout is de bounds check met `<=` in plaats van `<`. Laat de randgeval-
-  tests dat vangen, en wijs het niet vooraf aan.
+**Notes for Claude**
+- Bit operators are in Book Appendix B. Point there; don't explain them.
+- On shifts ask: "What happens if you shift a `u8` left before converting it to `u32`?"
+  Let the student discover it with a test.
 
 ---
 
-## Sessie 4: borrowing, slices en geneste loops
+## Session 2: `Vec` and the framebuffer basics
 
-**Doel**: begrijpen waarom de borrow checker bepaalde dingen weigert, en het eerste
-geneste-loop-algoritme bouwen.
+**Goal**: a buffer of pixels on the heap, and deriving the index formula yourself.
 
-**Lezen** (± 30 min): Book §4.2 *References and Borrowing*, §4.3 *The Slice Type*.
+**Reading** (± 25 min): Book §8.1 *Storing Lists of Values with Vectors*. *Game Programming
+Patterns*: **Double Buffer**, only the "Motivation" section (concept).
 
-**Begripsvragen**
-- Wat is de regel voor `&` en `&mut` tegelijk? Waarom bestaat die regel? (Denk aan data
-  races, en aan een `Vec` die groeit terwijl iemand een reference vasthoudt.)
-- Waarom is "geef de pixels terug als slice" beter dan de `Vec` zelf teruggeven, of een
-  kopie?
-- Wat is het verschil tussen `&[u32]` en `&mut [u32]` als return type, en wat betekent
-  dat voor de aanroeper?
+**Comprehension questions**
+- What's the difference between an array `[T; N]`, a `Vec<T>` and a slice `&[T]`?
+- Why can't the compiler check whether `v[10]` is valid? What happens at runtime? And what
+  does `.get(10)` do differently?
+- Design question: store pixels as `Vec<Color>` or as `Vec<u32>`? Look ahead: in week 3
+  `minifb` wants a slice of `u32`. What does each choice cost (memory, conversion per
+  frame)? Use the numbers from session 1.
 
-**Bouwen**
-- `clear` vult de hele buffer met één kleur.
-- Toegang tot alle pixels als slice, alleen-lezen. De lengte is breedte × hoogte.
-- **Dambord** met een gegeven celgrootte en twee kleuren. Volg het algoritme-protocol
-  strikt:
-  1. In woorden: wanneer krijgt een pixel kleur A en wanneer kleur B?
-  2. Met de hand: een buffer van 4×4 met celgrootte 2. Kleur elke pixel op papier.
-  3. Randgevallen: celgrootte 1, een celgrootte groter dan de buffer, een buffer die
-     geen veelvoud van de celgrootte is. (Celgrootte 0: wat dan?)
-  4. Tests op specifieke pixels: (0,0), (1,0), (2,0), (0,2) en (2,2), plus de
-     randgevallen.
-  5. Welke loop is de buitenste, rijen of kolommen? Waarom maakt dat uit voor het
-     geheugen? (Voorproefje van week 11.)
-- Optioneel: een horizontale gradiënt van zwart naar wit (integer-rekenen en casting).
+**Algorithm protocol: the index formula** (± 15 min)
+- Draw a grid 4 wide and 3 high on paper. Number the cells row by row from 0.
+- Which index has (0, 0)? (3, 0)? (0, 1)? (2, 2)? And the last cell?
+- Let the student derive the formula and write it down in words. Don't give it.
 
-**Borrow checker-oefening** (± 10 min): laat de student bewust een reference naar de
-pixels vasthouden en tegelijk `set_pixel` aanroepen. Voorspel eerst, lees dan de error
-(protocol), en leg uit waarom Rust dit weigert.
+**Build**
+- A new framebuffer with a width, a height and a fill color:
+  - has exactly width × height pixels;
+  - every pixel has the fill color;
+  - width and height can be queried.
+- A (private) helper that turns x and y into an index. Test the four corners and a point
+  in the middle, with the same values as on paper.
+- Design question: what should happen with width or height 0?
 
-**Klaar als**: `clear`, slice-toegang en het dambord zijn getest, en de student kan de
-borrow-regel uitleggen aan de hand van zijn eigen error.
+**Performance questions**
+- "Where do the pixels live, stack or heap? How many bytes for 640×360? How many
+  allocations does creating the buffer take?"
+- "What's the difference between creating a `Vec` with all its elements at once and
+  pushing them one by one? Look up `Vec::with_capacity`. How many allocations does
+  repeated `push` cause?"
 
-**Aandachtspunten voor Claude**
-- Geneste loops zijn het zwakke punt. Vraag tijdens het tracen: "Wat zijn x en y bij
-  iteratie 5? Welke index is dat?" Gebruik de debugger (`setup.md` deel G) als de
-  student vastloopt.
+**Done when**: the framebuffer can be created, the index helper is tested, and everything
+is committed.
+
+**Notes for Claude**
+- For every test ask: "Which value do you expect, and how did you compute it?"
+- If the student computes width × height with `u32`, ask what happens with a very large
+  buffer.
 
 ---
 
-## Sessie 5: PPM-export, quiz en reflectie
+## Session 3: bounds, `Option` and `match`
 
-**Doel**: de eerste afbeelding zien die de student zelf gerenderd heeft, en de week
-afsluiten.
+**Goal**: handle coordinates outside the buffer safely, and learn to think in "maybe a
+value".
 
-**Lezen** (± 20 min): de Netpbm-specificatie van PPM (`bronnen.md`), met de nadruk op de
-header en het verschil tussen P3 (tekst) en P6 (binair). Lees daarnaast het begin van
-Book §9.2 *Recoverable Errors with Result*, tot "Propagating Errors".
+**Reading** (± 30 min): Book §6.1 *Defining an Enum* (focus on `Option`), §6.2 *The match
+Control Flow Construct*, §6.3 *Concise Control Flow with if let and let...else*.
 
-**Begripsvragen**
-- Waarom splitsen we "maak de bytes van de afbeelding" (puur) en "schrijf naar een
-  bestand" (IO)? Wat betekent dat voor testbaarheid? (Functional core, imperative shell:
-  zie `roadmap.md`.)
-- Wat is `Result`, en hoe verschilt het van een exception in C# of Java?
-- Wat zou er mis kunnen gaan bij het schrijven van een bestand?
+**Comprehension questions**
+- How does `Option` relate to `null` in C# or TypeScript? What does the compiler enforce
+  that C# doesn't?
+- Why must a `match` be exhaustive? What's the benefit?
+- Design question: what should `set_pixel` do outside the buffer? Panic, silently ignore,
+  or return something? And `get_pixel`? Look ahead: in week 4 we draw lines that are half
+  off-screen.
+- Design question: which type for coordinates, `usize` or `i32`? What happens to a line
+  that starts left of the screen (negative x)? Can the choice still change later?
 
-**Bouwen** (± 50 min)
-- **Naar PPM-bytes in geheugen** (kies P3 of P6 en beargumenteer die keuze):
-  - De header klopt voor een buffer van 2×1 (magic number, breedte, hoogte, max-waarde).
-  - De pixeldata staat in de goede volgorde (rij voor rij) en heeft de goede lengte.
-  - Alpha wordt genegeerd. Waarom? Kan PPM alpha opslaan?
-- **Naar een bestand schrijven**: een functie die een pad krijgt en een `Result`
-  teruggeeft. Deze wordt niet automatisch getest. De student checkt het handmatig.
-- **Handmatige check**: render een dambord, exporteer het, en open het in een image viewer.
+**Build**
+- `get_pixel` returns the color at (x, y), with the out-of-bounds behaviour the student
+  chose.
+- `set_pixel` sets the color at (x, y). Afterwards `get_pixel` returns that color.
+- Edge cases as tests: x exactly equal to the width, y exactly equal to the height, very
+  large values, and negative values if the student chose `i32`.
+- `set_pixel` outside the buffer changes no pixel at all (if that's the choice).
 
-**Weekquiz** (± 20 min, 5–8 vragen). Onderwerpen: de ownership-regels, move vs copy vs
-borrow, `&` vs `&mut`, slices, `Option` vs `null`, exhaustive `match`, de index-formule,
-en waarom we IO scheiden van logica.
+**Performance questions**
+- "Filling the whole buffer with `set_pixel` does a bounds check per call. How many checks
+  is that at 640×360? And then indexing the `Vec` checks again. How many in total?"
+- "Is a bounds check expensive? Predict. We'll measure it in session 6."
 
-**Weekreflectie** in `progress.md`.
+**Done when**: the out-of-bounds behaviour is deliberately chosen, explained and fully
+tested.
 
-**Plannen** (Claude, na de sessie): pas het plan van week 3 aan, en schrijf het plan en
-progress-bestand voor week 4 (`methode.md` §10). Neem de keuze voor het coördinaat-type
-(`usize`/`i32`) mee in de planning van week 4.
+**Notes for Claude**
+- The `usize` vs `i32` choice is a real design decision. Have the student put the
+  trade-off into words, and record the choice in `progress.md` so you can come back to it
+  in week 4.
+- A common mistake is a bounds check with `<=` instead of `<`. Let the edge-case tests
+  catch it; don't point it out in advance.
+
+---
+
+## Session 4: borrowing, slices and nested loops
+
+**Goal**: understand why the borrow checker refuses certain things, and build the first
+nested-loop algorithm.
+
+**Reading** (± 30 min): Book §4.2 *References and Borrowing*, §4.3 *The Slice Type*.
+
+**Comprehension questions**
+- What's the rule for `&` and `&mut` at the same time? Why does it exist? (Think of data
+  races, and a `Vec` that grows while someone holds a reference into it.)
+- Why is "return the pixels as a slice" better than returning the `Vec` itself, or a copy?
+- What's the difference between `&[u32]` and `&mut [u32]` as a return type, and what does
+  that mean for the caller?
+
+**Build**
+- `clear` fills the whole buffer with one color.
+- Read-only access to all pixels as a slice. Its length is width × height.
+- **Checkerboard** with a given cell size and two colors. Follow the algorithm protocol
+  strictly:
+  1. In words: when does a pixel get color A, and when color B?
+  2. By hand: a 4×4 buffer with cell size 2. Color every pixel on paper.
+  3. Edge cases: cell size 1, a cell size larger than the buffer, a buffer that's not a
+     multiple of the cell size. (Cell size 0: then what?)
+  4. Complexity: how many pixels are touched? Does the cell size change that?
+  5. Tests on specific pixels: (0,0), (1,0), (2,0), (0,2) and (2,2), plus the edge cases.
+- Optional: a horizontal gradient from black to white (integer arithmetic and casting).
+
+**Borrow-checker exercise** (± 10 min): have the student hold a reference to the pixels
+while calling `set_pixel`. Predict first, then read the error (protocol), and explain why
+Rust refuses.
+
+**Performance questions**
+- "In the checkerboard: which loop is the outer one, rows or columns? Draw the memory
+  order of a 4×4 buffer. Which variant walks through memory in order?" (Measured in
+  session 6.)
+- "Does `clear` need a bounds check per pixel? Look at the methods on slices. Is there one
+  that fills everything at once?"
+
+**Done when**: `clear`, slice access and the checkerboard are tested, and the student can
+explain the borrow rule using their own error.
+
+**Notes for Claude**
+- Nested loops are the weak spot. While tracing, ask: "What are x and y in iteration 5?
+  Which index is that?" Use the debugger (`setup.md` part G) if the student gets stuck.
+
+---
+
+## Session 5: PPM export
+
+**Goal**: see the first image the student rendered themselves.
+
+**Reading** (± 25 min): the Netpbm PPM specification (`resources.md`), focusing on the
+header and the difference between P3 (text) and P6 (binary). Also the start of Book §9.2
+*Recoverable Errors with Result*, up to "Propagating Errors".
+
+**Comprehension questions**
+- Why do we split "make the image bytes" (pure) from "write to a file" (IO)? What does that
+  mean for testability? (Functional core, imperative shell: see `roadmap.md`.)
+- What is `Result`, and how does it differ from an exception in C# or Java?
+- What could go wrong when writing a file?
+
+**Build** (± 70 min)
+- **To PPM bytes in memory** (choose P3 or P6 and justify):
+  - The header is correct for a 2×1 buffer (magic number, width, height, max value).
+  - Pixel data is in the right order (row by row) and has the right length.
+  - Alpha is ignored. Why? Can PPM store alpha?
+- **Write to a file**: a function that takes a path and returns a `Result`. Not tested
+  automatically; the student checks it by hand. Write output to the `out/` folder.
+- **Manual check**: render a checkerboard, export it, open it in an image viewer.
+
+**Performance questions**
+- "P3 or P6: which file is bigger for 640×360, and by how much? Which is faster to write?
+  Why?"
+- "How many allocations does your export do? Could the output buffer's size be known in
+  advance?"
+
+**Done when**: the export is tested, the first image is open on screen, and everything is
+committed.
+
+---
+
+## Session 6: benchmarks, optimization assignment, quiz and reflection
+
+**Goal**: set up real benchmarks, run the first optimization experiments, and close the
+week.
+
+**Reading** (± 20 min): the *Getting Started* chapter of the criterion book. Book §14.1
+*Customizing Builds with Release Profiles*. *Game Programming Patterns*: **Data Locality**,
+the start up to the section on the CPU cache.
+
+**Comprehension questions**
+- Why does criterion run a function many times instead of once? What is a warm-up for?
+- What's the difference between the `dev` and `release` profiles? Which one does
+  `cargo bench` use?
+- What is a CPU cache, and why does the order in which you walk through memory matter?
+
+**Build: benchmarks** (± 25 min, `setup.md` part H)
+- Set up criterion as a dev-dependency, with a benchmark file in `benches/`.
+- Benchmarks at **640×360**: `clear`, filling the whole buffer via `set_pixel`, and the
+  checkerboard.
+- Ask: "Do the results make sense compared to the frame budget? What percentage of 16.6 ms
+  is a `clear`?"
+
+**Optimization assignment** (± 40 min). Per experiment: predict, measure, one change,
+measure again, record in `performance-log.md`. Tests stay green throughout.
+1. **Loop order**: checkerboard with rows as the outer loop vs columns as the outer loop.
+   Predict the factor first. Explain the result with the cache.
+2. **Fill strategy**: `clear` via a loop of `set_pixel` vs filling the slice at once.
+   Which costs are you removing (bounds checks, index computation, function calls)?
+3. Optional: a larger buffer (e.g. 1920×1080). Does the loop-order difference grow? Why?
+
+Commit each kept optimization separately (`perf(framebuffer): …`).
+
+**Weekly quiz** (± 20 min, 5–8 questions). Topics: the ownership rules, move vs copy vs
+borrow, `&` vs `&mut`, slices, `Option` vs `null`, exhaustive `match`, the index formula,
+why IO is separated from logic, why loop order matters, what `cargo bench` measures.
+
+**Weekly reflection** in `progress.md`.
+
+**Planning** (Claude, after the session): adjust week 3's plan and write the plan and
+progress file for week 4 (`method.md` §10). Carry over the coordinate-type choice
+(`usize`/`i32`) and the benchmark results into week 4's planning.
