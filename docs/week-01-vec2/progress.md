@@ -5,8 +5,8 @@
 > and leave out §Diagnosis.
 
 **Status**: in progress  <!-- not started | in progress | done -->
-**Next session**: 2
-**Overrun**: none
+**Next session**: 2 (continued)
+**Overrun**: session 2 spans more than one session (building not yet started)
 
 ---
 
@@ -94,6 +94,60 @@
   2. Why must you see a test fail before you make it pass? What went wrong with the
      "below minimum" test today?
   3. Which float type does `3.0` get by default, and why does the engine use `f32`?
+
+### Session 2: 2026-12-01 (part 1, continues next session)
+- **Student's summary**: "Learned a lot about how Rust functions work, the difference
+  between shadowing and `mut`, the three kinds of loops, and that my maths skills are as
+  rusty as a sunken WW2 submarine." Has time for a longer session tomorrow.
+- **Done**: review questions; between sessions the student added the `should_panic` test
+  and NaN handling to `clamp` (commits `ced514e`, `9c2cbae`). Decided to **replace own
+  `clamp` with std `f32::clamp`** ("don't reinvent the wheel unless there is custom
+  behaviour") and removed it plus its tests. Read Book §3.1, §3.2, §3.3, §3.5 (took
+  notes). Comprehension questions 1–4. Worked out the `approx_eq` algorithm in words
+  (via a height example). Did **not** start building: no katas, no `approx_eq`/`lerp`.
+- **Understood**: `#[cfg(test)]`; red "tests the test"; `f64` is the default float
+  (confirmed); a Rust struct is just its fields, no object header (`Vec2` = 8 bytes with
+  `f32`, 80 KB vs 160 KB for 10,000); cache line = 64 bytes (8 vs 4 `Vec2`s per line);
+  shadowing = new variable (may change type, immutable unless `let mut`) vs `mut` = same
+  variable, same type; integer sizes ↔ ranges; `usize` is as wide as an address, used
+  for indices/lengths; expression vs statement; `;` on the last line → returns `()`
+  (read it from the compiler error themselves); floats are binary, 0.1 not exact;
+  `approx_eq` = |a − b| < epsilon.
+- **Hard / got stuck on**: again added "8 bytes for the `Vec2` itself" (C#/Java object
+  header intuition; fixed with one question). Said `f32` is 4 *bits*. Shadowing vs
+  `mut`: kept answering with "type change"; a misread exercise (wrote line 2 without
+  `let`) led to frustration ("what the fuck?") – my question was unclear, three explicit
+  lines fixed it. Answers often half a question; needs the second half asked again.
+  Absolute value / "compare against a tolerance" did not come unprompted; "maths isn't my
+  strong suit, I'm terribly sorry" → broke it down to a concrete height example, then they
+  got each step.
+- **Hint levels used**: struct size → 1; `usize` width → 1; `;` → `()` → 1 (via compiler
+  error); shadowing → 1 (plus a concrete exercise); `approx_eq` concept → 1 with several
+  smaller steps (height example, |−5|).
+- **Performance**: struct size and cache lines (`f32` vs `f64`); `usize` and `u8` preview
+  for the framebuffer.
+- **Commits**: `fe305b6 fix: removed clamp function in favour of std clamp`,
+  `1cf8da0 fix: unused super::*`. Discussed: neither is a bug → `refactor`. First of the
+  two was committed with a warning: run `cargo test` + `cargo clippy` clean before
+  committing.
+- **Open points for next time**:
+  - Continue session 2 with **`approx_eq`** red step: first test (equal values → true),
+    student picks name and parameters, predicts, pastes output. Then the other plan
+    behaviours; ask "which fake passes your tests?" each time.
+  - Then `lerp`, then katas (at least 3, kata 1 in two versions). Session 2 will need
+    one or two more sessions → **overrun**.
+  - Student hasn't yet looked up how std `clamp` is called (method on the value); ask.
+  - Explicit wording in exercises (number the lines), and ask the second half of
+    two-part questions separately.
+  - Watch for self-deprecation around maths: go concrete (real-life numbers) fast.
+  - Student left before the wrap-up summary; ask for it at the start of next session.
+- **Review questions for next session**:
+  1. What's the difference between shadowing and `mut`? What happens if you assign to a
+     shadowed variable that wasn't declared `let mut`?
+  2. Why does `usize` grow with the architecture, and what is it used for?
+  3. In words: when are two floats "equal enough", and why can't you use `==`?
+  4. (Spaced repetition) How many bytes is a `Vec2` with two `f32` fields, and why is
+     there no extra overhead?
 
 ---
 
