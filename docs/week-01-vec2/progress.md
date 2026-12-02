@@ -6,7 +6,7 @@
 
 **Status**: in progress  <!-- not started | in progress | done -->
 **Next session**: 2 (continued)
-**Overrun**: session 2 spans more than one session (building not yet started)
+**Overrun**: session 2 spans 3+ sessions (`approx_eq` done; `lerp` and katas remain)
 
 ---
 
@@ -146,6 +146,72 @@
      shadowed variable that wasn't declared `let mut`?
   2. Why does `usize` grow with the architecture, and what is it used for?
   3. In words: when are two floats "equal enough", and why can't you use `==`?
+  4. (Spaced repetition) How many bytes is a `Vec2` with two `f32` fields, and why is
+     there no extra overhead?
+
+### Session 2: 2026-12-02 (part 2, continues next session)
+- **Student's summary**: "I learned that I am not good with maths, but I do know
+  programming. I didn't really learn anything new about Rust, but I did learn that I need
+  to slow down and work red → green → refactor." (Claude's note: the maths slips were
+  sign/typo/decimal-counting slips, all caught by tests or a one-line trace; the student
+  found the absolute value fix and `.abs()` themselves.)
+- **Done**: review questions 1–3 (Q4 skipped). **`approx_eq(x, y, epsilon)`** fully
+  test-driven, 5 tests: equal values → true; difference bigger than epsilon → false;
+  difference exactly epsilon (0.3/0.3, epsilon 0.0) → true, pinning `<=`; argument order
+  doesn't matter (compares `(x, y)` with `(y, x)`); negative and positive far apart →
+  false. Fake `true` first, triangulated with the "bigger than epsilon" test. Refactored
+  `if`/`return` away to a single expression `difference.abs() <= epsilon`. Every
+  immediately-green test proven by breaking the implementation (`<=` → `<`, removing
+  `.abs()`).
+- **Understood**: shadowing vs `mut` (incl. assigning to a shadowed non-`mut` variable
+  fails); `usize` = address width, used for **indices and lengths** (needed two prompts;
+  first said "a `Vec<i32>` will be usize"); epsilon as a caller-supplied parameter;
+  boolean comparison as last expression; powers-of-two fractions are exact in binary;
+  green-at-once tests must be proven by breaking the code; test names describe caller
+  behaviour, not internals.
+- **Hard / got stuck on**:
+  - Float spec "when are two floats equal enough": first answered "0.3 for both"; needed
+    the height example again before naming the difference, then got the absolute value
+    unprompted.
+  - Test data: "bigger than epsilon" test went through 0.300/0.301 (= epsilon), 0.3000/
+    0.3001 with epsilon 0.001 (smaller!), epsilon 0.0001 (= boundary) before 0.3/0.6.
+    Decimal place-value comparisons are error-prone → push for **wide margins** and whole
+    numbers in test data.
+  - Sign: `x - y` negative made the `if` skip (needed a step-by-step trace; called
+    −0.3 > 0.0001 "true"). Typed `+` instead of `-` once.
+  - Said `approx_eq(-1.0, 1.0, 0.001)` is true by gut; trace table fixed it.
+  - Method-call syntax: thought `.abs()` applied to `epsilon` / the inputs instead of
+    `difference` → explained `value.method()` acts on what's before the dot.
+  - Accidentally made the argument-order test compare `(x, y)` with `(x, y)` (can never
+    fail); found it with one question. Renamed a test to a duplicate name once.
+  - Asked for the answer once ("just give it to me, it's a math thing") and twice
+    self-deprecated ("genuinely terrible at math"). Smaller steps + concrete numbers
+    worked each time.
+- **Hint levels used**: `usize` use → 1; approx_eq spec → 1 (height example); test data
+  / sign bug → 1 with many small steps; `.abs()` target → 3 (explained method syntax);
+  breaking the order test → 1; naming → 1–3 (gave the *inputs*_returns_*output* pattern).
+- **Performance**: no explicit performance question this session (gap). Ask next time.
+- **Commits**: `9c09d02 feat(math): add approx_eq function`, `6edd0c9 test: added
+  additional tests to approx_eq` (discussed: imperative mood + scope, e.g.
+  `test(math): add …`).
+- **Open points for next time**:
+  - Not done: "two negative numbers close together → true" test (optional; current tests
+    cover negatives). A −1 vs 1 test would catch the "`.abs()` on inputs" mistake; the
+    −1.0/0.6 test does not. Consider raising as a mutation question.
+  - Continue with **`lerp`** (plan session 2), then katas (≥ 3, kata 1 in two versions).
+  - Still not asked: how std `clamp` is called (method on the value), which fits well
+    with today's `value.method()` lesson.
+  - Ask at least one performance question (e.g. "does `approx_eq` allocate? how many
+    operations?").
+  - Keep test data with wide margins; use trace tables early for sign/arithmetic.
+  - Student felt they "learned nothing new about Rust". `lerp` and the katas bring new
+    syntax (ranges, loop forms); make the Rust learning explicit in the wrap-up.
+- **Review questions for next session**:
+  1. In `difference.abs() <= epsilon`, what does `.abs()` act on, and why must it be the
+     difference and not the inputs? (Hint for Claude: −1 vs 1.)
+  2. A new test is green the moment you write it. How do you know it tests anything?
+  3. Why can you write a reliable "exactly equal to epsilon" test with 0.5 or 0.25, but
+     not with 0.1?
   4. (Spaced repetition) How many bytes is a `Vec2` with two `f32` fields, and why is
      there no extra overhead?
 
