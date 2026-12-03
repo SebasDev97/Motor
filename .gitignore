@@ -1,6 +1,6 @@
 # Build output
-/target
- 
+target/
+
 # Rendered output (PPM exports etc.)
 /out/
  
