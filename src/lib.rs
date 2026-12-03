@@ -4,6 +4,14 @@ pub fn approx_eq(x: f32, y: f32, epsilon: f32) -> bool {
     difference.abs() <= epsilon
 }
 
+/// Linear interpolation:
+/// The function does not clamp t for versatility in usage. t > 1.0 and t < 0 is possible.
+pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    let gap: f32 = b - a;
+
+    a + (gap * t)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,5 +84,62 @@ mod tests {
         let result: bool = approx_eq(x, y, epsilon);
 
         assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn lerp_with_zero_values_returns_zero() {
+        let a: f32 = 0.0;
+        let b: f32 = 0.0;
+        let t: f32 = 1.0;
+        let epsilon: f32 = 0.01;
+        let expected: f32 = 0.0;
+        let result: f32 = lerp(a, b, t);
+
+        assert!(approx_eq(result, expected, epsilon));
+    }
+
+    #[test]
+    fn lerp_with_normal_values_returns_correct_value() {
+        let a: f32 = 100.0;
+        let b: f32 = 120.0;
+        let t: f32 = 0.5;
+        let epsilon: f32 = 0.01;
+        let expected: f32 = 110.0;
+        let result: f32 = lerp(a, b, t);
+
+        assert!(
+            approx_eq(result, expected, epsilon),
+            "result was `{result}`, expected was {expected}"
+        );
+    }
+
+    #[test]
+    fn lerp_with_t_one_returns_b() {
+        let a: f32 = 100.0;
+        let b: f32 = 120.0;
+        let t: f32 = 1.0;
+        let epsilon: f32 = 0.01;
+        let expected: f32 = 120.0;
+        let result: f32 = lerp(a, b, t);
+
+        assert!(
+            approx_eq(result, expected, epsilon),
+            "result was `{result}`, expected was {expected}"
+        );
+    }
+
+    #[test]
+    fn lerp_with_t_two_returns_double_the_gap() {
+        let a: f32 = 10.0;
+        let b: f32 = 20.0;
+        let t: f32 = 2.0;
+        let epsilon: f32 = 0.01;
+        let expected: f32 = 30.0;
+        let result: f32 = lerp(a, b, t);
+
+        assert!(
+            approx_eq(result, expected, epsilon),
+            "result was `{result}`, expected was {expected}"
+        );
     }
 }
