@@ -104,3 +104,6 @@ Ask these briefly, without the student looking anything up. Record the outcome i
 - AI autocomplete check (2026-11-30): instead of asking, Claude reads
   `.vscode/settings.json` at session start and verifies `chat.disableAIFeatures: true`
   and `editor.inlineSuggest.enabled: false`. Ask only if those settings change.
+- Kata crate (2026-12-03): lives inside the engine repo at `katas/` (not next to it, as
+  `setup.md` D says). Conventional Commits apply to engine commits only; kata commits
+  may use free-form messages.

@@ -6,7 +6,8 @@
 
 **Status**: in progress  <!-- not started | in progress | done -->
 **Next session**: 2 (continued)
-**Overrun**: session 2 spans 3+ sessions (`approx_eq` done; `lerp` and katas remain)
+**Overrun**: session 2 spans 3+ sessions (`approx_eq`, `lerp`, kata 1 done; katas 2–3
+remain)
 
 ---
 
@@ -214,6 +215,89 @@
      not with 0.1?
   4. (Spaced repetition) How many bytes is a `Vec2` with two `f32` fields, and why is
      there no extra overhead?
+
+### Session 2: 2026-12-03 (part 3, WIP: student on a break, continues later)
+- **Student's summary**: not yet given (student left for a break mid-session). Ask for
+  it at the real end of this session.
+- **Done**:
+  - **`lerp(a, b, t)`** finished: 4 tests using `approx_eq` (all zero; 100→120 at 0.5;
+    t = 1 → b; t = 2 → extrapolates to 30). Design decision: **no clamp**, extrapolation
+    is intended and pinned by the t = 2 test ("bring your own clamp").
+  - Comments: "extrapolation" → "interpolation"; removed a comment that restated the code
+    step by step; switched `//` to a `///` doc comment after checking the editor hover
+    showed nothing; read Book §14.2. Tried an `# Examples` doc-test (had a wrong expected
+    value, missing crate path, int vs float), then chose to drop it. Final doc says t is
+    not clamped and t > 1 / t < 0 are possible.
+  - Performance Q: `lerp` doesn't allocate (only `f32`s, `Copy`), 3 operations, O(1).
+    Named the heap "signs" (`Vec`, `String`, `format!`, `Box`, `collect`).
+  - **Kata crate** created at `~/Motor/katas` (inside the engine repo, student's choice).
+    `.gitignore` `/target` → `target/` so nested `target` folders are ignored (first try
+    `*/target` un-ignored the root `target/`; caught via `git status`).
+  - **Kata 1 (sum 1..=n)** in two versions, `u64` in and out:
+    loop (`add_n_numbers`): words → trace → edge cases → O(n) → TDD (0 → fake 0, 1 →
+    fake `n`, 4 → real loop). First loop used `1..n` (off by one, got 6 instead of 10);
+    fixed with `1..=n` and could explain why `1..n + 1` overflows at `u64::MAX`.
+    formula (`add_n_numbers_but_better`): derived Gauss by pairing (1+4, 2+3), checked an
+    odd n by hand, found that divide-first loses the .5 in integer arithmetic, and
+    settled on `((n + 1) * n) / 2` (one of two consecutive numbers is always even).
+    Tests 0, 1, 4, 5. Mutation `(n / 2) * (n + 1)`: n = 1 and n = 5 go red.
+- **Understood**: `//` vs `///` (only doc comments reach hover/`cargo doc`); doc examples
+  are doc-tests; comments should say *why* / the contract, not restate the code; the
+  degenerate case first so a fake passes, then triangulate; `use super::*` warns when the
+  parent module is empty; `u64` makes negative n impossible at compile time; the sum
+  overflows long before n does; `usize` = 64 bits on this machine, so no gain over `u64`;
+  running total lives *before* the loop and starts at 0 (makes n = 0 free); Rust `for` is
+  for-each over a range, `..` excludes and `..=` includes the end; empty range `1..=0` →
+  body runs 0 times; integer division truncates; `t` in `lerp` = fraction of the gap,
+  not a distance.
+- **Hard / got stuck on**:
+  - Trace started the running total at 1 (got 11 for n = 4); found it by comparing with
+    1+2+3+4.
+  - Rust `for` loop ("rust loops are weird"): knew C-style `for`, didn't see how to
+    accumulate; trace table → "what must be remembered between steps?" unlocked it.
+  - Integer division: said 5 / 2 → "15.0", then "4"; needed truncation explained
+    (2.5 → 2) before getting (5+1)×2 = 12. Apologised ("2, sorry"); reassured.
+  - Precedence: wrote `(n * n+1)/2` first; fixed with one question.
+  - Ran `cargo test` in the wrong folder (engine tests ran); `cd` slips.
+  - `.gitignore` pattern semantics (leading `/`, `*/` matches exactly one level).
+  - Conventional Commits: forgot the `:` after the scope once.
+  - Skipped running the mutation and pasting output ("not wasting the tokens"); also
+    wrote the odd-n test without seeing it red first. Explained-back answers were short.
+- **Hint levels used**: extrapolation vs interpolation → 1; doc comments → 2 (Book §14.2);
+  heap signs → 3; `u64` vs `usize` → 2 (Book §3.2 table); Rust `for` → 2 (Book §3.5) then
+  1 with trace table; `..=` → 3 (explained in words); integer division → 2 then 3;
+  Gauss pairing → 1 with concrete numbers; `.gitignore` → 2 (`git help gitignore`).
+- **Performance**: `lerp` allocation/operation count (above). Kata 1 loop O(n) vs formula
+  O(1); overflow: sum hits the `u64` ceiling at n ≈ 6 billion. Both versions kept for the
+  session 5 measurement. No numbers measured yet.
+- **Commits**: `8addaed feat(math): add linear interpolation function` (after fixing the
+  missing `:`), `fb20ba2 kata 1`, `c2c4b9d chore: added target/ to gitignore`,
+  `5056090 kata 1 gauss formula`. Working tree clean.
+- **Open points for next time**:
+  - **Overrun**: session 2 is now in its 3rd sitting. Remaining: katas 2 and 3 (plan
+    requires ≥ 3 katas). Next up: **kata 2, factorial**: words → trace → n = 0 edge case
+    → what does overflow do (debug panic vs release wrap)? Look at `checked_mul`.
+  - Kata 1 naming: `add_n_numbers_but_better` / `..._returns_whole_integer` don't say
+    *how* / *what*. Suggest loop vs formula names when convenient (optional, katas).
+  - Overflow nuance for later: `(n + 1) * n` overflows at about n ≈ 4.3 billion, earlier
+    than the loop's sum (≈ 6 billion), because the intermediate is 2× the result.
+    Good question for kata 2 or session 5.
+  - Keep asking to see red output for every new test, including tests added "for
+    documentation" (n = 5 never ran red against a mutated formula in the student's own
+    output).
+  - Still not asked: how std `clamp` is called (method on the value).
+  - Ask for the end-of-session summary (2–3 sentences) and make the Rust learning
+    explicit: doc comments, ranges `..`/`..=`, `for` as for-each, integer division,
+    unsigned types.
+- **Review questions for next session**:
+  1. Why does `for number in 1..n` give 6 for n = 4, and why is `1..=n` better than
+     `1..n + 1`?
+  2. Your running total is declared before the loop and starts at 0. What breaks if it
+     lives inside the loop, or starts at 1?
+  3. Why is `(n / 2) * (n + 1)` wrong for `u64` while `(n * (n + 1)) / 2` is always
+     exact? Which test catches the wrong one?
+  4. (Spaced repetition) What's the difference between `//` and `///`, and what should
+     a doc comment on a function tell the caller?
 
 ---
 
