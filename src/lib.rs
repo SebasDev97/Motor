@@ -1,5 +1,5 @@
 pub fn approx_eq(x: f32, y: f32, epsilon: f32) -> bool {
-    let difference = x - y;
+    let difference: f32 = x - y;
 
     difference.abs() <= epsilon
 }
